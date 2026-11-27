@@ -1138,7 +1138,7 @@
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-app.js";
-import { getFirestore, doc, getDoc, setDoc, onSnapshot, collection, addDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
+import { initializeFirestore, doc, getDoc, setDoc, onSnapshot, collection, addDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBhDjyI5hddzrprNiZq9drJNgfE9mDYMaM",
@@ -1151,7 +1151,7 @@ const firebaseConfig = {
 };
 
 const fbApp = initializeApp(firebaseConfig);
-const db = getFirestore(fbApp);
+const db = initializeFirestore(fbApp, { experimentalAutoDetectLongPolling: true });
 const studentsDocRef = doc(db, 'tcsTracker', 'students');
 const metaDocRef = doc(db, 'tcsTracker', 'meta');
 const pendingCollRef = collection(db, 'pendingSubmissions'); // students khud apna form bharte hain, yahan jama hota hai jab tak admin approve na kare
@@ -1217,6 +1217,7 @@ function statusFilterDisplay(key){
 function filterChipCount(key, counts){
   return statusesForFilter(key).reduce((n, st) => n + (counts[st] || 0), 0);
 }
+let draftNewStudentId = null; // naya student save fail hone par duplicate rokne ke liye
 let activeStatusFilter = 'all'; // ek-click status browsing: student list + PDF/CSV sirf is status tak simit ho jaate hain
 let searchTerm = '';
 let editingId = null;
@@ -1427,12 +1428,23 @@ async function changeAdminPassword(newPassword){
   }
 }
 
+// true = server ne save confirm kiya; false = fail ya timeout (tab band mat karo, dobara try karo).
+const SAVE_TIMEOUT_MS = 15000;
 async function saveStudents(){
   try{
-    await setDoc(studentsDocRef, { list: students });
+    await Promise.race([
+      setDoc(studentsDocRef, { list: students }),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('save-timeout')), SAVE_TIMEOUT_MS))
+    ]);
+    return true;
   } catch(e){
     console.error('Save error', e);
-    showToast('सेव करने में समस्या हुई, कृपया दोबारा कोशिश करें / Save failed, please try again');
+    if (e && e.message === 'save-timeout'){
+      showToast('इंटरनेट धीमा/बंद है — सेव कन्फर्म नहीं हुआ। कनेक्शन देखकर दोबारा Save दबाएँ / Network issue — save not confirmed, check connection and press Save again');
+    } else {
+      showToast('सेव करने में समस्या हुई, कृपया दोबारा कोशिश करें / Save failed, please try again');
+    }
+    return false;
   }
 }
 
@@ -2931,6 +2943,7 @@ function openEdit(id){
 function closeForm(){
   document.getElementById('formOverlay').classList.remove('show');
   editingId = null;
+  draftNewStudentId = null;
 }
 
 async function submitForm(e){
@@ -2965,18 +2978,25 @@ async function submitForm(e){
   saveBtn.disabled = true;
   saveBtn.textContent = 'सेव हो रहा है... / Saving...';
 
-  if (editingId){
+  const wasEditing = !!editingId;
+  if (wasEditing){
     const idx = students.findIndex(x => x.id === editingId);
     if (idx > -1) students[idx] = {...students[idx], ...data};
   } else {
-    students.push({...data, id: uid()});
+    // Save fail hone par dobara Save dabane se duplicate student na bane — pehle wali id reuse hoti hai.
+    if (!draftNewStudentId) draftNewStudentId = uid();
+    const idx = students.findIndex(x => x.id === draftNewStudentId);
+    if (idx > -1) students[idx] = {...data, id: draftNewStudentId};
+    else students.push({...data, id: draftNewStudentId});
   }
-  await saveStudents();
+  const ok = await saveStudents();
   saveBtn.disabled = false;
   saveBtn.textContent = 'सेव करें / Save';
+  if (!ok) return; // form khula rehta hai taaki bhara hua data na khoye; saveStudents ne already toast dikha diya
+  draftNewStudentId = null;
   closeForm();
   render();
-  showToast(editingId ? 'रिकॉर्ड अपडेट हो गया / Record updated' : 'नया छात्र जोड़ा गया / Student added');
+  showToast(wasEditing ? 'रिकॉर्ड अपडेट हो गया / Record updated' : 'नया छात्र जोड़ा गया / Student added');
 }
 
 function openConfirm(id){
