@@ -910,6 +910,7 @@
   <div class="track-row" id="trackRow"></div>
 
   <div class="batch-row" id="batchRow"></div>
+  <div class="funnel-note" style="margin:-8px 0 10px; font-size:12px;">एक से ज़्यादा बैच चुनने के लिए एक-एक करके क्लिक करें (✓ = चुना हुआ, दोबारा क्लिक = हटाएँ)। / Click several batches to combine them (✓ = selected, click again to deselect).</div>
 
   <div id="batchNoteBanner"></div>
 
@@ -1174,7 +1175,11 @@ const RESULT_PENDING_STATUSES = ['Written exam done - Waiting for result'];
 const KNOWN_STATUS_VALUES = ['Form Filled','Written exam done - Waiting for result','Written Qualify','Joining Letter Received','Offer letter received','Documents Uploaded','Batched','Joined','No Confirmation Mail','Interview Done - Not Selected','Absent in written Exam','No'];
 
 let students = [];
-let activeBatch = 'all';
+// Ek ya zyada batch ek saath chune ja sakte hain; khaali list = "सभी बैच / All batches".
+let activeBatches = [];
+function batchInScope(name){ return activeBatches.length === 0 || activeBatches.includes(name); }
+function batchScopeText(){ return activeBatches.length === 0 ? 'All batches' : activeBatches.join(' + '); }
+function batchScopeSlug(){ return activeBatches.length === 0 ? 'all-batches' : activeBatches.join('+'); }
 let activeTrack = 'all';
 // Special group-filter: "Written pass" = jinhone written exam diya aur fail/result-pending nahi hain
 // (audit report ke "Written pass" count se bilkul wahi definition — classifyList ke writtenPass jaisi).
@@ -1415,7 +1420,7 @@ async function deleteBatch(name){
   if (!window.confirm(msg)) return;
   const updated = knownBatches.filter(b => b.name !== name);
   await saveKnownBatches(updated);
-  if (activeBatch === name) activeBatch = 'all';
+  activeBatches = activeBatches.filter(b => b !== name);
   showToast('बैच हटा दिया गया / Batch removed');
 }
 
@@ -1464,8 +1469,8 @@ function getBatches(){
 
 function scopedStudents(){
   let list = students;
-  if (activeBatch !== 'all'){
-    list = list.filter(s => (s.batch || 'अज्ञात / Unknown') === activeBatch);
+  if (activeBatches.length > 0){
+    list = list.filter(s => activeBatches.includes(s.batch || 'अज्ञात / Unknown'));
   }
   if (activeTrack !== 'all'){
     list = list.filter(s => (s.track || 'IT') === activeTrack);
@@ -1474,15 +1479,15 @@ function scopedStudents(){
 }
 
 function scopeLabel(){
-  const batchPart = activeBatch === 'all' ? 'सभी बैच / All batches' : activeBatch;
+  const batchPart = activeBatches.length === 0 ? 'सभी बैच / All batches' : activeBatches.join(' + ');
   const trackPart = activeTrack === 'all' ? '' : ` · ${activeTrack}`;
   return batchPart + trackPart;
 }
 
 function filteredStudents(){
   let list = students;
-  if (activeBatch !== 'all'){
-    list = list.filter(s => (s.batch || 'अज्ञात / Unknown') === activeBatch);
+  if (activeBatches.length > 0){
+    list = list.filter(s => activeBatches.includes(s.batch || 'अज्ञात / Unknown'));
   }
   if (activeTrack !== 'all'){
     list = list.filter(s => (s.track || 'IT') === activeTrack);
@@ -1620,19 +1625,26 @@ function statusTagLabel(status){
 function renderBatchRow(){
   const batches = getBatches();
   const host = document.getElementById('batchRow');
-  let html = `<div class="batch-pill ${activeBatch==='all'?'active':''}" data-batch="all">सभी बैच / All batches <span class="tally">${students.length}</span></div>`;
+  let html = `<div class="batch-pill ${activeBatches.length===0?'active':''}" data-batch="all">सभी बैच / All batches <span class="tally">${students.length}</span></div>`;
   batches.forEach(b => {
     const count = students.filter(s => (s.batch || 'अज्ञात / Unknown') === b).length;
     const selCount = students.filter(s => (s.batch || 'अज्ञात / Unknown') === b && statusCategory(s.status) === 'selected').length;
     const st = getBatchStatus(b);
     const tag = st !== 'active' ? `<span class="status-tag ${st}">${statusTagLabel(st)}</span>` : '';
-    html += `<div class="batch-pill ${activeBatch===b?'active':''}" data-batch="${escapeAttr(b)}">${escapeHtml(b)} <span class="tally">${selCount}/${count} सेलेक्ट / selected</span>${tag}</div>`;
+    html += `<div class="batch-pill ${activeBatches.includes(b)?'active':''}" data-batch="${escapeAttr(b)}">${activeBatches.includes(b)?'✓ ':''}${escapeHtml(b)} <span class="tally">${selCount}/${count} सेलेक्ट / selected</span>${tag}</div>`;
   });
   html += `<div class="batch-pill admin-only" id="addBatchPill" style="border-style:dashed; color:var(--navy-deep); font-weight:500;">+ नया बैच / Add batch</div>`;
   host.innerHTML = html;
   host.querySelectorAll('.batch-pill[data-batch]').forEach(el => {
     el.addEventListener('click', () => {
-      activeBatch = el.getAttribute('data-batch');
+      const clicked = el.getAttribute('data-batch');
+      if (clicked === 'all'){
+        activeBatches = [];
+      } else if (activeBatches.includes(clicked)){
+        activeBatches = activeBatches.filter(b => b !== clicked); // dobara click = hata do (khaali ho gaya to apne aap "सभी")
+      } else {
+        activeBatches = [...activeBatches, clicked];
+      }
       render();
     });
   });
@@ -1933,7 +1945,7 @@ function exportCSV(){
   const blob = new Blob(['\uFEFF' + csv], {type: 'text/csv;charset=utf-8;'});
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
-  const scopeSuffix = activeBatch === 'all' ? 'all-batches' : activeBatch;
+  const scopeSuffix = batchScopeSlug();
   a.href = url;
   a.download = `tcs-students-${scopeSuffix}-${new Date().toISOString().slice(0,10)}.csv`;
   document.body.appendChild(a);
@@ -1990,7 +2002,7 @@ function exportPDF(){
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(9);
     doc.setTextColor(90, 100, 110);
-    doc.text(`Generated: ${new Date().toLocaleString('en-IN')} | Scope: ${activeBatch === 'all' ? 'All batches' : activeBatch}${activeTrack !== 'all' ? ' | ' + activeTrack : ''} | Status: ${activeStatusFilter === WRITTEN_PASS_KEY ? 'Written Pass (all students who cleared the written exam)' : statusFilterDisplay(activeStatusFilter)} | Count: ${list.length}${searchTerm.trim() ? ' | search: ' + searchTerm.trim() : ''}`, marginX, cursorY);
+    doc.text(`Generated: ${new Date().toLocaleString('en-IN')} | Scope: ${batchScopeText()}${activeTrack !== 'all' ? ' | ' + activeTrack : ''} | Status: ${activeStatusFilter === WRITTEN_PASS_KEY ? 'Written Pass (all students who cleared the written exam)' : statusFilterDisplay(activeStatusFilter)} | Count: ${list.length}${searchTerm.trim() ? ' | search: ' + searchTerm.trim() : ''}`, marginX, cursorY);
     doc.setTextColor(28, 43, 58);
     cursorY += 16;
 
@@ -2020,7 +2032,7 @@ function exportPDF(){
     return;
   }
 
-  const groupNames = activeBatch === 'all' ? getBatches() : [activeBatch];
+  const groupNames = activeBatches.length === 0 ? getBatches() : getBatches().filter(b => activeBatches.includes(b));
   const groups = groupNames
     .map(name => ({ name, list: batchStudentsForExport(name) }))
     .filter(g => g.list.length > 0);
@@ -2037,7 +2049,7 @@ function exportPDF(){
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9);
   doc.setTextColor(90, 100, 110);
-  doc.text(`Generated: ${new Date().toLocaleString('en-IN')} | Scope: ${activeBatch === 'all' ? 'All batches' : activeBatch}${activeTrack !== 'all' ? ' | ' + activeTrack : ''}${searchTerm.trim() ? ' | search: ' + searchTerm.trim() : ''}`, marginX, cursorY);
+  doc.text(`Generated: ${new Date().toLocaleString('en-IN')} | Scope: ${batchScopeText()}${activeTrack !== 'all' ? ' | ' + activeTrack : ''}${searchTerm.trim() ? ' | search: ' + searchTerm.trim() : ''}`, marginX, cursorY);
   doc.setTextColor(28, 43, 58);
   cursorY += 16;
 
@@ -2076,7 +2088,7 @@ function exportPDF(){
     cursorY = doc.lastAutoTable.finalY + 22;
   });
 
-  const scopeSuffix = activeBatch === 'all' ? 'all-batches' : activeBatch;
+  const scopeSuffix = batchScopeSlug();
   doc.save(`tcs-students-${scopeSuffix}-${new Date().toISOString().slice(0,10)}.pdf`);
   showToast('PDF डाउनलोड हो गया / PDF downloaded');
 }
@@ -2858,17 +2870,16 @@ function renderSelectionTrendChart(){
 function renderBatchNoteBanner(){
   const host = document.getElementById('batchNoteBanner');
   if (!host) return;
-  if (activeBatch === 'all'){
+  if (activeBatches.length === 0){
     host.innerHTML = '';
     return;
   }
-  const note = getBatchNote(activeBatch);
-  const st = getBatchStatus(activeBatch);
-  if (!note){
-    host.innerHTML = '';
-    return;
-  }
-  host.innerHTML = `<div class="batch-note-banner"><b>${escapeHtml(activeBatch)} (${statusTagLabel(st)}):</b> ${escapeHtml(note)}</div>`;
+  // Jitne chune hue batches ke note hain, sab ke banner dikhao.
+  host.innerHTML = activeBatches
+    .map(b => ({ b, note: getBatchNote(b), st: getBatchStatus(b) }))
+    .filter(x => x.note)
+    .map(x => `<div class="batch-note-banner"><b>${escapeHtml(x.b)} (${statusTagLabel(x.st)}):</b> ${escapeHtml(x.note)}</div>`)
+    .join('');
 }
 
 function render(){
