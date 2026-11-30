@@ -1288,7 +1288,7 @@ function isWrittenPassStudent(s){
 const INTERVIEW_PASS_KEY = '__interview_pass__';
 // "Offer Received" = ab tak offer paane wale sab (offer, joining letter, documents, batched, joined) — selected stages.
 const OFFER_STAGE_KEY = '__offer_received__';
-function isOfferStageStudent(s){ return SELECTED_STATUSES.includes(s.status); }
+function isOfferStageStudent(s){ return isInterviewPassStudent(s); }   // interview pass = offer stage (offer mila / milne wala / join kar chuka)
 function isInterviewPassStudent(s){
   return WAITING_STATUSES.includes(s.status) || SELECTED_STATUSES.includes(s.status);
 }
@@ -1311,7 +1311,7 @@ function filterHasMixedStatuses(key){
 function statusFilterDisplay(key){
   // Ye label PDF me jaata hai — PDF ka font Hindi nahi dikha sakta, isliye yahan sirf English.
   if (key === WRITTEN_PASS_KEY) return 'Written Qualified';
-  if (key === INTERVIEW_PASS_KEY) return 'Interview Qualified';
+  if (key === INTERVIEW_PASS_KEY) return 'Interview Qualified / Offer Stage';
   if (key === OFFER_STAGE_KEY) return 'Offer Received';
   return statusesForFilter(key).length > 1 ? statusDisplayLabel(key) + ' (incl. Joining Letter)' : statusDisplayLabel(key);
 }
@@ -1679,8 +1679,7 @@ function renderStatusFilterRow(){
   const stageHtml = [
     `<div class="status-chip ${activeStatusFilter==='all'?'active':''}" data-status="all">सभी छात्र / All students <span class="chip-count">${scoped.length}</span></div>`,
     stageChip(WRITTEN_PASS_KEY, 'लिखित क्वालीफाई / Written Qualified', 'लिखित परीक्षा पास करने वाले सभी — जो आगे इंटरव्यू, ऑफर या जॉइनिंग तक पहुँचे वे भी / Everyone who cleared the written exam, including those who moved on to interview, offer or joining', writtenPassCount),
-    stageChip(INTERVIEW_PASS_KEY, 'इंटरव्यू क्वालीफाई / Interview Qualified', 'इंटरव्यू पास करने वाले सभी — ऑफर, जॉइनिंग और जॉइन कर चुके भी / Everyone who cleared the interview, including offer, joining and joined', interviewPassCount),
-    stageChip(OFFER_STAGE_KEY, 'ऑफर मिला / Offer Received', 'ऑफर पा चुके सभी — Joining Letter, Documents, Batched और Joined भी / Everyone who has received an offer, including joining letter, documents, batched and joined', offerCount)
+    stageChip(INTERVIEW_PASS_KEY, 'इंटरव्यू क्वालीफाई / ऑफर स्टेज · Interview Qualified / Offer Stage', 'इंटरव्यू पास करने वाले सभी — ऑफर मिला, ऑफर मिलने वाला, Joining Letter, Documents, Batched और Joined सब / Everyone who cleared the interview — offer received, offer due, joining letter, documents, batched and joined', interviewPassCount)
   ].join('');
 
   const statusHtml = statusesToShow.map(st =>
