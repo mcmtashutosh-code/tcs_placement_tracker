@@ -2308,6 +2308,9 @@ function renderFunnel(){
   const totalRegistration = scoped.length;
   const c = classifyList(scoped);
   const { examGiven, writtenFail, resultPending, writtenPass, interviewAttended, interviewResultPending, finalSelect: selectedFinal } = c;
+  // Rate sirf unpar jinka result aa chuka hai — result-pending students denominator me nahi ginte (alag note me dikhte hain).
+  const writtenDecided = examGiven - resultPending;
+  const interviewDecided = interviewAttended - interviewResultPending;
 
   const noteEl = document.getElementById('funnelScopeNote');
   if (noteEl) noteEl.textContent = 'दिखाया जा रहा है / Showing: ' + scopeLabel();
@@ -2333,20 +2336,20 @@ function renderFunnel(){
   }).join('');
 
   // Success rates: written exam pass rate, interview -> offer rate
-  const examPassRate = examGiven ? Math.round((writtenPass / examGiven) * 100) : 0;
-  const offerRate = interviewAttended ? Math.round((selectedFinal / interviewAttended) * 100) : 0;
+  const examPassRate = writtenDecided ? Math.round((writtenPass / writtenDecided) * 100) : 0;
+  const offerRate = interviewDecided ? Math.round((selectedFinal / interviewDecided) * 100) : 0;
 
   const rateHtml = `
     <div class="rate-cards">
       <div class="rate-card">
         <div class="rate-pct">${examPassRate}%</div>
         <div class="rate-lbl">लिखित परीक्षा पास दर / Written exam pass rate</div>
-        <div class="rate-sub">${examGiven} में से ${writtenPass} पास / ${writtenPass} of ${examGiven} passed${resultPending ? ' · ' + resultPending + ' रिजल्ट पेंडिंग / result pending' : ''}</div>
+        <div class="rate-sub">${writtenDecided ? `रिजल्ट आ चुके ${writtenDecided} में से ${writtenPass} पास / ${writtenPass} of ${writtenDecided} declared passed` : 'अभी कोई रिजल्ट नहीं आया / no result declared yet'}${resultPending ? ' · ' + resultPending + ' रिजल्ट पेंडिंग (गिनती में शामिल नहीं) / pending (not counted)' : ''}</div>
       </div>
       <div class="rate-card">
         <div class="rate-pct">${offerRate}%</div>
         <div class="rate-lbl">इंटरव्यू ऑफर दर / Interview → offer rate</div>
-        <div class="rate-sub">${interviewAttended} में से ${selectedFinal} को ऑफर / ${selectedFinal} of ${interviewAttended} got offers${interviewResultPending ? ' · ' + interviewResultPending + ' इंटरव्यू रिजल्ट पेंडिंग / interview result pending' : ''}${c.other ? ' · ' + c.other + ' स्टेटस अस्पष्ट / unclassified status' : ''}</div>
+        <div class="rate-sub">${interviewDecided ? `रिजल्ट आ चुके ${interviewDecided} में से ${selectedFinal} को ऑफर / ${selectedFinal} of ${interviewDecided} decided got offers` : 'अभी कोई इंटरव्यू रिजल्ट नहीं आया / no interview result yet'}${interviewResultPending ? ' · ' + interviewResultPending + ' इंटरव्यू रिजल्ट पेंडिंग (गिनती में शामिल नहीं) / pending (not counted)' : ''}${c.other ? ' · ' + c.other + ' स्टेटस अस्पष्ट / unclassified status' : ''}</div>
       </div>
     </div>`;
 
@@ -2392,9 +2395,10 @@ function auditRowsForTrack(trackOverride){
     // Exam-based rates: only among students who actually sat the written exam (excludes ongoing/absent) —
     // used by the trend graph so a batch whose exam hasn't happened yet doesn't appear.
     // Result-pending students count toward examGiven (exam already hua) but not yet toward pass/fail.
-    const writtenPassRateOfExam = examGiven ? Math.round((writtenPass / examGiven) * 100) : 0;
+    const writtenDecided = examGiven - resultPending; // jinka written result aa chuka hai
+    const writtenPassRateOfExam = writtenDecided ? Math.round((writtenPass / writtenDecided) * 100) : 0;
     const selectionRateOfExam = examGiven ? Math.round((finalSelect / examGiven) * 100) : 0;
-    return { batch: b, total, ongoing, absent, writtenFail, resultPending, writtenPass, examGiven, pendingInterview, interviewResultPending, interviewFail, interviewPass, other, finalSelect, selectionRate, writtenPassRate, writtenPassRateOfExam, selectionRateOfExam };
+    return { batch: b, total, ongoing, absent, writtenFail, resultPending, writtenPass, examGiven, writtenDecided, pendingInterview, interviewResultPending, interviewFail, interviewPass, other, finalSelect, selectionRate, writtenPassRate, writtenPassRateOfExam, selectionRateOfExam };
   });
 }
 
@@ -2423,7 +2427,8 @@ function computeAuditTotals(rows){
   }, { total:0, ongoing:0, absent:0, writtenFail:0, resultPending:0, writtenPass:0, examGiven:0, pendingInterview:0, interviewResultPending:0, interviewFail:0, interviewPass:0, other:0, finalSelect:0 });
   // Exam-sitters (examGiven) ko hi base maana jaata hai, total-registered ko nahi —
   // jo students written exam me baithe hi nahi (ongoing/absent), unhe rate me nahi gina jaata.
-  totals.writtenPassRateOfExam = totals.examGiven ? Math.round((totals.writtenPass / totals.examGiven) * 100) : 0;
+  totals.writtenDecided = totals.examGiven - totals.resultPending;
+  totals.writtenPassRateOfExam = totals.writtenDecided ? Math.round((totals.writtenPass / totals.writtenDecided) * 100) : 0;
   totals.selectionRateOfExam = totals.examGiven ? Math.round((totals.finalSelect / totals.examGiven) * 100) : 0;
   return totals;
 }
@@ -2458,7 +2463,7 @@ function buildAuditTableHtml(rows, totals){
       <td>${r.interviewPass}</td>
       <td>${r.other ? `<span title="कोई अज्ञात/custom status / unrecognised custom status">${r.other} ⚠</span>` : 0}</td>
       <td><b>${r.finalSelect}</b></td>
-      <td>${auditRateCell(r.examGiven, r.writtenPassRateOfExam)}</td>
+      <td>${auditRateCell(r.writtenDecided, r.writtenPassRateOfExam)}</td>
       <td>${auditRateCell(r.examGiven, r.selectionRateOfExam)}</td>
     </tr>`;
   }).join('');
@@ -2500,7 +2505,7 @@ function buildAuditTableHtml(rows, totals){
           <td>${totals.interviewPass}</td>
           <td>${totals.other || 0}</td>
           <td>${totals.finalSelect}</td>
-          <td>${auditRateCell(totals.examGiven, totals.writtenPassRateOfExam)}</td>
+          <td>${auditRateCell(totals.writtenDecided, totals.writtenPassRateOfExam)}</td>
           <td>${auditRateCell(totals.examGiven, totals.selectionRateOfExam)}</td>
         </tr></tfoot>
       </table>
@@ -2551,7 +2556,7 @@ function renderAuditReport(){
   if (!host) return;
   const noteEl = document.getElementById('auditScopeNote');
   if (noteEl){
-    noteEl.textContent = 'हर बैच में कितने ऑनगोइंग, अनुपस्थित, लिखित/इंटरव्यू में फेल-पास हुए और फाइनल सेलेक्ट हुए — IT, Management अलग-अलग और दोनों मिलाकर एक साथ। दर (%) सिर्फ उन्हीं पर आधारित है जो असल में लिखित परीक्षा में बैठे। / Full per-batch breakdown — IT and Management shown separately and combined. Rates (%) are based only on students who actually sat the written exam.';
+    noteEl.textContent = 'हर बैच में कितने ऑनगोइंग, अनुपस्थित, लिखित/इंटरव्यू में फेल-पास हुए और फाइनल सेलेक्ट हुए — IT, Management अलग-अलग और दोनों मिलाकर एक साथ। Written pass rate सिर्फ उन पर है जिनका लिखित रिजल्ट आ चुका है (रिजल्ट पेंडिंग गिनती में नहीं); Selection rate लिखित परीक्षा में बैठे सभी पर। / Full per-batch breakdown — IT and Management shown separately and combined. Written pass rate counts only students whose result is out (result-pending excluded); selection rate is out of everyone who sat the exam.';
   }
 
   renderAuditControls();
@@ -2657,7 +2662,7 @@ async function exportAuditPDF(){
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9.5);
   doc.setTextColor(90, 100, 110);
-  doc.text(`Generated: ${now.toLocaleString('en-IN')}  |  Rates based on exam-sitters only`, marginX, 52);
+  doc.text(`Generated: ${now.toLocaleString('en-IN')}  |  Written pass rate excludes result-pending; selection rate is out of all exam-sitters`, marginX, 52);
   doc.setTextColor(28, 43, 58);
 
   const head = [[
@@ -2681,14 +2686,14 @@ async function exportAuditPDF(){
       r.total, r.ongoing, r.absent, r.examGiven, r.writtenFail, r.writtenPass, r.resultPending,
       r.pendingInterview, r.interviewResultPending, r.interviewFail, r.interviewPass, r.other,
       r.finalSelect,
-      r.examGiven ? r.writtenPassRateOfExam + '%' : '-',
+      r.writtenDecided ? r.writtenPassRateOfExam + '%' : '-',
       r.examGiven ? r.selectionRateOfExam + '%' : '-',
     ]);
     body.push([
       'Overall', totals.total, totals.ongoing, totals.absent, totals.examGiven, totals.writtenFail, totals.writtenPass, totals.resultPending,
       totals.pendingInterview, totals.interviewResultPending, totals.interviewFail, totals.interviewPass, totals.other,
       totals.finalSelect,
-      totals.examGiven ? totals.writtenPassRateOfExam + '%' : '-',
+      totals.writtenDecided ? totals.writtenPassRateOfExam + '%' : '-',
       totals.examGiven ? totals.selectionRateOfExam + '%' : '-',
     ]);
 
@@ -2789,8 +2794,8 @@ async function exportAuditPDF(){
 let trendSeriesState = { written: true, selected: true };
 
 const TREND_SERIES_DEFS = {
-  written: { key: 'writtenPassRateOfExam', countKey: 'writtenPass', color: '#c07d2b', labelHi: 'लिखित परीक्षा पास %', labelEn: 'Written exam pass %' },
-  selected: { key: 'selectionRateOfExam', countKey: 'finalSelect', color: '#3f7d58', labelHi: 'फाइनल सेलेक्ट %', labelEn: 'Final select %' },
+  written: { key: 'writtenPassRateOfExam', countKey: 'writtenPass', denKey: 'writtenDecided', denLabel: 'रिजल्ट आ चुके / result declared', color: '#c07d2b', labelHi: 'लिखित परीक्षा पास %', labelEn: 'Written exam pass %' },
+  selected: { key: 'selectionRateOfExam', countKey: 'finalSelect', denKey: 'examGiven', denLabel: 'परीक्षा में बैठे / exam appeared', color: '#3f7d58', labelHi: 'फाइनल सेलेक्ट %', labelEn: 'Final select %' },
 };
 
 function renderSelectionTrendChart(){
@@ -2799,7 +2804,7 @@ function renderSelectionTrendChart(){
   const noteEl = document.getElementById('trendScopeNote');
   if (noteEl){
     const trackPart = activeTrack === 'all' ? 'सभी ट्रैक / All tracks' : activeTrack;
-    noteEl.textContent = `जिन बैच में लिखित परीक्षा हो चुकी है सिर्फ़ उन्हीं का डेटा — कितने एग्ज़ाम में बैठे, कितने पास हुए, कितने फाइनल सेलेक्ट हुए (${trackPart})। बैच जिसमें अभी परीक्षा नहीं हुई, वो नहीं दिखेगा। / Only batches where the written exam has happened — based on exam appeared vs passed vs selected, ${trackPart}. A batch with no exam yet is left out.`;
+    noteEl.textContent = `सिर्फ़ उन बैच का डेटा जिनका लिखित रिजल्ट आ चुका है — लिखित पास % रिजल्ट आ चुके students पर, फाइनल सेलेक्ट % परीक्षा में बैठे सभी पर (${trackPart})। जिस बैच का रिजल्ट अभी नहीं आया, वो नहीं दिखेगा। / Only batches whose written result is out — written pass % is of declared results, final select % is of all exam-sitters, ${trackPart}. A batch with no declared result yet is left out.`;
   }
 
   const activeSeries = Object.keys(TREND_SERIES_DEFS).filter(k => trendSeriesState[k]);
@@ -2808,10 +2813,10 @@ function renderSelectionTrendChart(){
     return;
   }
 
-  // Sirf wahi batches jinme written exam ho chuka hai (examGiven > 0) — jab tak exam na ho, batch graph me nahi dikhega.
-  const rows = auditRowsForTrack().filter(r => r.examGiven > 0);
+  // Sirf wahi batches jinka written result aa chuka hai (writtenDecided > 0) — exam ho gaya par result pending ho to batch graph me nahi dikhega.
+  const rows = auditRowsForTrack().filter(r => r.writtenDecided > 0);
   if (rows.length < 2){
-    host.innerHTML = '<div class="empty-state" style="padding:30px 10px;">ट्रेंड दिखाने के लिए कम से कम 2 बैच में लिखित परीक्षा हो चुकी होनी चाहिए / Need the written exam done in at least 2 batches to show a trend</div>';
+    host.innerHTML = '<div class="empty-state" style="padding:30px 10px;">ट्रेंड दिखाने के लिए कम से कम 2 बैच का लिखित रिजल्ट आ चुका होना चाहिए / Need declared written results in at least 2 batches to show a trend</div>';
     return;
   }
 
@@ -2895,7 +2900,7 @@ function renderSelectionTrendChart(){
     const lines = activeSeries.map(seriesKey => {
       const def = TREND_SERIES_DEFS[seriesKey];
       return `<div class="tt-line"><i style="background:${def.color};"></i>${escapeHtml(def.labelHi)} / ${escapeHtml(def.labelEn)}: <b>${r[def.key]}%</b></div>
-        <div class="tt-sub">${r[def.countKey]} / ${r.examGiven} (परीक्षा में बैठे / exam appeared)</div>`;
+        <div class="tt-sub">${r[def.countKey]} / ${r[def.denKey]} (${def.denLabel})</div>`;
     }).join('');
     tip.innerHTML = `<div class="tt-title">${escapeHtml(r.batch)}</div>${lines}
       <div class="tt-foot">कुल रजिस्टर्ड / Registered: ${r.total} · अनुपस्थित / Absent: ${r.absent} · रिजल्ट पेंडिंग / Result pending: ${r.resultPending}</div>`;
