@@ -2466,13 +2466,14 @@ function renderPlacementSummary(){
   const host = document.getElementById('placementSummaryHost');
   if (!host) return;
   const scoped = scopedStudents();
-  const { resultPending, writtenPass, interviewPass, finalSelect, other } = classifyList(scoped);
+  const { resultPending, writtenPass, interviewPass, finalSelect, other, examGiven } = classifyList(scoped);
 
   host.innerHTML = `
     <div class="rate-card tone-a">
       <div class="rate-pct">${writtenPass}</div>
       <div class="rate-lbl">लिखित परीक्षा पास / Written exam pass</div>
-      <div class="rate-sub">${scoped.length} रजिस्टर्ड में से / out of ${scoped.length} registered${resultPending ? ' · ' + resultPending + ' रिजल्ट पेंडिंग / pending' : ''}</div>
+      <div class="rate-sub"><b>${examGiven} परीक्षा देने वालों में से / out of ${examGiven} who appeared</b></div>
+      <div class="rate-sub">कुल ${scoped.length} रजिस्टर्ड · ${examGiven} ने परीक्षा दी · ${writtenPass} पास / ${scoped.length} registered · ${examGiven} appeared · ${writtenPass} passed${resultPending ? ' · ' + resultPending + ' रिजल्ट पेंडिंग / result pending' : ''}</div>
     </div>
     <div class="rate-card tone-b">
       <div class="rate-pct">${interviewPass}</div>
