@@ -1037,6 +1037,7 @@
             <option value="Form Filled">Form Filled (फॉर्म भरा — जारी / Ongoing)</option>
             <option value="Written exam done - Waiting for result">Written exam done - Waiting for result (रिजल्ट पेंडिंग)</option>
             <option value="Written Qualify">Written Qualify (इंटरव्यू पेंडिंग / interview pending)</option>
+            <option value="Interview Done - Waiting for result">Interview Done - Waiting for result (इंटरव्यू हो गया, रिजल्ट पेंडिंग)</option>
             <option value="Joining Letter Received">Joining Letter Received (सेलेक्ट)</option>
             <option value="Offer letter received">Offer letter received (सेलेक्ट)</option>
             <option value="Documents Uploaded">Documents Uploaded (सेलेक्ट)</option>
@@ -1182,7 +1183,8 @@ const ABSENT_STATUSES = ['Absent in written Exam'];
 const FAIL_STATUSES = ['No', 'Interview Done - Not Selected'];
 const PROCESS_STATUSES = ['Written Qualify'];
 const RESULT_PENDING_STATUSES = ['Written exam done - Waiting for result'];
-const KNOWN_STATUS_VALUES = ['Form Filled','Written exam done - Waiting for result','Written Qualify','Joining Letter Received','Offer letter received','Documents Uploaded','Batched','Joined','No Confirmation Mail','Interview Done - Not Selected','Absent in written Exam','No'];
+const INTERVIEW_RESULT_PENDING_STATUSES = ['Interview Done - Waiting for result']; // interview ho gaya, nateeja aana baaki
+const KNOWN_STATUS_VALUES = ['Form Filled','Written exam done - Waiting for result','Written Qualify','Interview Done - Waiting for result','Joining Letter Received','Offer letter received','Documents Uploaded','Batched','Joined','No Confirmation Mail','Interview Done - Not Selected','Absent in written Exam','No'];
 
 let students = [];
 // Ek ya zyada batch ek saath chune ja sakte hain; khaali list = "सभी बैच / All batches".
@@ -1279,6 +1281,7 @@ function statusCategory(status){
   if (FAIL_STATUSES.includes(status)) return 'fail';
   if (RESULT_PENDING_STATUSES.includes(status)) return 'resultPending';
   if (PROCESS_STATUSES.includes(status)) return 'process';
+  if (INTERVIEW_RESULT_PENDING_STATUSES.includes(status)) return 'process'; // abhi interview process me hi hai
   return 'process';
 }
 
@@ -1292,20 +1295,22 @@ function classifyList(list){
   const resultPending = list.filter(s => RESULT_PENDING_STATUSES.includes(s.status)).length;
   const writtenFail = list.filter(s => s.status === 'No').length;
   const pendingInterview = list.filter(s => s.status === 'Written Qualify').length;
+  const interviewResultPending = list.filter(s => INTERVIEW_RESULT_PENDING_STATUSES.includes(s.status)).length;
   const interviewFail = list.filter(s => s.status === 'Interview Done - Not Selected').length;
   const waiting = list.filter(s => WAITING_STATUSES.includes(s.status)).length;
   const selected = list.filter(s => SELECTED_STATUSES.includes(s.status)).length;
-  const other = total - ongoing - absent - resultPending - writtenFail - pendingInterview - interviewFail - waiting - selected;
+  const other = total - ongoing - absent - resultPending - writtenFail - pendingInterview - interviewResultPending - interviewFail - waiting - selected;
 
   const examGiven = total - ongoing - absent;
-  const writtenPass = examGiven - writtenFail - resultPending; // = pendingInterview + interviewFail + waiting + selected + other
+  const writtenPass = examGiven - writtenFail - resultPending; // = pendingInterview + interviewResultPending + interviewFail + waiting + selected + other
   // Interview-pass sirf un students ka jo explicitly "waiting confirmation" ya "selected" hain —
   // koi anjaana/custom status yahan khud-ba-khud nahi gina jaata.
   const interviewPass = waiting + selected;
-  const interviewAttended = interviewFail + interviewPass; // jisne interview diya — pass ya fail dono
+  // jisne interview diya — pass, fail, ya result abhi aana baaki (written exam ke 'exam given' jaisa hi hisaab)
+  const interviewAttended = interviewFail + interviewPass + interviewResultPending;
   const finalSelect = selected;
 
-  return { total, ongoing, absent, resultPending, writtenFail, pendingInterview, interviewFail, waiting, selected, other, examGiven, writtenPass, interviewPass, interviewAttended, finalSelect };
+  return { total, ongoing, absent, resultPending, writtenFail, pendingInterview, interviewResultPending, interviewFail, waiting, selected, other, examGiven, writtenPass, interviewPass, interviewAttended, finalSelect };
 }
 
 function statusLabel(status){
@@ -2302,7 +2307,7 @@ function renderFunnel(){
   const scoped = scopedStudents();
   const totalRegistration = scoped.length;
   const c = classifyList(scoped);
-  const { examGiven, writtenFail, resultPending, writtenPass, interviewAttended, finalSelect: selectedFinal } = c;
+  const { examGiven, writtenFail, resultPending, writtenPass, interviewAttended, interviewResultPending, finalSelect: selectedFinal } = c;
 
   const noteEl = document.getElementById('funnelScopeNote');
   if (noteEl) noteEl.textContent = 'दिखाया जा रहा है / Showing: ' + scopeLabel();
@@ -2341,7 +2346,7 @@ function renderFunnel(){
       <div class="rate-card">
         <div class="rate-pct">${offerRate}%</div>
         <div class="rate-lbl">इंटरव्यू ऑफर दर / Interview → offer rate</div>
-        <div class="rate-sub">${interviewAttended} में से ${selectedFinal} को ऑफर / ${selectedFinal} of ${interviewAttended} got offers${c.other ? ' · ' + c.other + ' स्टेटस अस्पष्ट / unclassified status' : ''}</div>
+        <div class="rate-sub">${interviewAttended} में से ${selectedFinal} को ऑफर / ${selectedFinal} of ${interviewAttended} got offers${interviewResultPending ? ' · ' + interviewResultPending + ' इंटरव्यू रिजल्ट पेंडिंग / interview result pending' : ''}${c.other ? ' · ' + c.other + ' स्टेटस अस्पष्ट / unclassified status' : ''}</div>
       </div>
     </div>`;
 
@@ -2381,7 +2386,7 @@ function auditRowsForTrack(trackOverride){
       list = list.filter(s => (s.track || 'IT') === trackFilter);
     }
     const c = classifyList(list);
-    const { total, ongoing, absent, writtenFail, resultPending, examGiven, writtenPass, pendingInterview, interviewFail, interviewPass, other, finalSelect } = c;
+    const { total, ongoing, absent, writtenFail, resultPending, examGiven, writtenPass, pendingInterview, interviewResultPending, interviewFail, interviewPass, other, finalSelect } = c;
     const selectionRate = total ? Math.round((finalSelect / total) * 100) : 0;
     const writtenPassRate = total ? Math.round((writtenPass / total) * 100) : 0;
     // Exam-based rates: only among students who actually sat the written exam (excludes ongoing/absent) —
@@ -2389,7 +2394,7 @@ function auditRowsForTrack(trackOverride){
     // Result-pending students count toward examGiven (exam already hua) but not yet toward pass/fail.
     const writtenPassRateOfExam = examGiven ? Math.round((writtenPass / examGiven) * 100) : 0;
     const selectionRateOfExam = examGiven ? Math.round((finalSelect / examGiven) * 100) : 0;
-    return { batch: b, total, ongoing, absent, writtenFail, resultPending, writtenPass, examGiven, pendingInterview, interviewFail, interviewPass, other, finalSelect, selectionRate, writtenPassRate, writtenPassRateOfExam, selectionRateOfExam };
+    return { batch: b, total, ongoing, absent, writtenFail, resultPending, writtenPass, examGiven, pendingInterview, interviewResultPending, interviewFail, interviewPass, other, finalSelect, selectionRate, writtenPassRate, writtenPassRateOfExam, selectionRateOfExam };
   });
 }
 
@@ -2411,11 +2416,11 @@ function computeAuditTotals(rows){
   const totals = rows.reduce((acc, r) => {
     acc.total += r.total; acc.ongoing += r.ongoing; acc.absent += r.absent;
     acc.writtenFail += r.writtenFail; acc.resultPending += r.resultPending; acc.writtenPass += r.writtenPass; acc.examGiven += r.examGiven;
-    acc.pendingInterview += r.pendingInterview; acc.interviewFail += r.interviewFail; acc.interviewPass += r.interviewPass;
+    acc.pendingInterview += r.pendingInterview; acc.interviewResultPending += r.interviewResultPending; acc.interviewFail += r.interviewFail; acc.interviewPass += r.interviewPass;
     acc.other += r.other;
     acc.finalSelect += r.finalSelect;
     return acc;
-  }, { total:0, ongoing:0, absent:0, writtenFail:0, resultPending:0, writtenPass:0, examGiven:0, pendingInterview:0, interviewFail:0, interviewPass:0, other:0, finalSelect:0 });
+  }, { total:0, ongoing:0, absent:0, writtenFail:0, resultPending:0, writtenPass:0, examGiven:0, pendingInterview:0, interviewResultPending:0, interviewFail:0, interviewPass:0, other:0, finalSelect:0 });
   // Exam-sitters (examGiven) ko hi base maana jaata hai, total-registered ko nahi —
   // jo students written exam me baithe hi nahi (ongoing/absent), unhe rate me nahi gina jaata.
   totals.writtenPassRateOfExam = totals.examGiven ? Math.round((totals.writtenPass / totals.examGiven) * 100) : 0;
@@ -2433,7 +2438,7 @@ function buildAuditTableHtml(rows, totals){
     if (r.total === 0){
       return `<tr>
         <td class="audit-batch">${escapeHtml(r.batch)}</td>
-        <td colspan="12" style="color:var(--slate); font-style:italic;">कोई रिकॉर्ड नहीं मिला / No record found</td>
+        <td colspan="13" style="color:var(--slate); font-style:italic;">कोई रिकॉर्ड नहीं मिला / No record found</td>
         <td><span class="audit-rate" style="background:var(--paper); color:var(--slate);">—</span></td>
         <td><span class="audit-rate" style="background:var(--paper); color:var(--slate);">—</span></td>
       </tr>`;
@@ -2448,6 +2453,7 @@ function buildAuditTableHtml(rows, totals){
       <td>${r.writtenPass}</td>
       <td>${r.resultPending}</td>
       <td>${r.pendingInterview}</td>
+      <td>${r.interviewResultPending}</td>
       <td>${r.interviewFail}</td>
       <td>${r.interviewPass}</td>
       <td>${r.other ? `<span title="कोई अज्ञात/custom status / unrecognised custom status">${r.other} ⚠</span>` : 0}</td>
@@ -2470,6 +2476,7 @@ function buildAuditTableHtml(rows, totals){
           <th><span class="th-en">Written pass</span><span class="th-hi">लिखित पास</span></th>
           <th><span class="th-en">Result pending</span><span class="th-hi">रिजल्ट पेंडिंग</span></th>
           <th><span class="th-en">Interview pending</span><span class="th-hi">इंटरव्यू पेंडिंग</span></th>
+          <th><span class="th-en">Interview result pending</span><span class="th-hi">इंटरव्यू रिजल्ट पेंडिंग</span></th>
           <th><span class="th-en">Interview fail</span><span class="th-hi">इंटरव्यू फेल</span></th>
           <th><span class="th-en">Interview pass</span><span class="th-hi">इंटरव्यू पास</span></th>
           <th><span class="th-en">Other (unclassified)</span><span class="th-hi">अन्य / अस्पष्ट</span></th>
@@ -2488,6 +2495,7 @@ function buildAuditTableHtml(rows, totals){
           <td>${totals.writtenPass}</td>
           <td>${totals.resultPending}</td>
           <td>${totals.pendingInterview}</td>
+          <td>${totals.interviewResultPending}</td>
           <td>${totals.interviewFail}</td>
           <td>${totals.interviewPass}</td>
           <td>${totals.other || 0}</td>
@@ -2654,7 +2662,7 @@ async function exportAuditPDF(){
 
   const head = [[
     'Batch', 'Total', 'Ongoing', 'Absent', 'Total Appeared (Written Exam)', 'Written fail', 'Written pass', 'Result pending',
-    'Interview pending', 'Interview fail', 'Interview pass', 'Other (unclassified)', 'Final select', 'Written pass rate', 'Selection rate'
+    'Interview pending', 'Interview result pending', 'Interview fail', 'Interview pass', 'Other (unclassified)', 'Final select', 'Written pass rate', 'Selection rate'
   ]];
 
   const scopeTitles = { all: 'All tracks (combined)', IT: 'IT (Ignite/Smart)', Management: 'Management (BPS)' };
@@ -2671,14 +2679,14 @@ async function exportAuditPDF(){
     const body = rows.map(r => [
       r.batch,
       r.total, r.ongoing, r.absent, r.examGiven, r.writtenFail, r.writtenPass, r.resultPending,
-      r.pendingInterview, r.interviewFail, r.interviewPass, r.other,
+      r.pendingInterview, r.interviewResultPending, r.interviewFail, r.interviewPass, r.other,
       r.finalSelect,
       r.examGiven ? r.writtenPassRateOfExam + '%' : '-',
       r.examGiven ? r.selectionRateOfExam + '%' : '-',
     ]);
     body.push([
       'Overall', totals.total, totals.ongoing, totals.absent, totals.examGiven, totals.writtenFail, totals.writtenPass, totals.resultPending,
-      totals.pendingInterview, totals.interviewFail, totals.interviewPass, totals.other,
+      totals.pendingInterview, totals.interviewResultPending, totals.interviewFail, totals.interviewPass, totals.other,
       totals.finalSelect,
       totals.examGiven ? totals.writtenPassRateOfExam + '%' : '-',
       totals.examGiven ? totals.selectionRateOfExam + '%' : '-',
