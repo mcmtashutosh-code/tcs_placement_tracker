@@ -342,6 +342,8 @@
   .rate-pct{font-family:'Fraunces', serif; font-size:26px; font-weight:600; color:var(--navy-deep); line-height:1;}
   .rate-lbl{font-size:12px; color:var(--ink); margin-top:4px; font-weight:500;}
   .rate-sub{font-size:11px; color:var(--slate); margin-top:2px;}
+  .rate-pctline{margin-top:6px; font-size:11.5px; color:var(--slate);}
+  .rate-pctline b{font-size:13px; color:var(--ink); background:#fff; border:1px solid #d5dde5; border-radius:999px; padding:2px 9px; margin-right:4px;}
   .rate-cards.cols3{grid-template-columns:repeat(3,1fr);}
   .rate-card.tone-a .rate-pct{color:var(--navy);}
   .rate-card.tone-b .rate-pct{color:var(--marigold);}
@@ -2466,23 +2468,32 @@ function renderPlacementSummary(){
   const host = document.getElementById('placementSummaryHost');
   if (!host) return;
   const scoped = scopedStudents();
-  const { resultPending, writtenPass, interviewPass, finalSelect, other, examGiven } = classifyList(scoped);
+  const { resultPending, writtenPass, interviewPass, interviewFail, finalSelect, other, examGiven } = classifyList(scoped);
+
+  // % sirf un par jinka result aa chuka hai (pending ko na pass na fail ginte hain).
+  const writtenDecided = examGiven - resultPending;
+  const interviewDecided = interviewPass + interviewFail;
+  const pct = (n, d) => d ? Math.round((n / d) * 100) + '%' : '—';
+  const pctLine = (n, d, hi, en) =>
+    `<div class="rate-pctline"><b>${pct(n, d)}</b> <span>${d} ${hi} / ${en}</span></div>`;
 
   host.innerHTML = `
     <div class="rate-card tone-a">
       <div class="rate-pct">${writtenPass}</div>
       <div class="rate-lbl">लिखित परीक्षा पास / Written exam pass</div>
-      <div class="rate-sub"><b>${examGiven} परीक्षा देने वालों में से / out of ${examGiven} who appeared</b></div>
+      ${pctLine(writtenPass, writtenDecided, 'रिजल्ट आ चुके में से', 'with declared result')}
       <div class="rate-sub">कुल ${scoped.length} रजिस्टर्ड · ${examGiven} ने परीक्षा दी · ${writtenPass} पास / ${scoped.length} registered · ${examGiven} appeared · ${writtenPass} passed${resultPending ? ' · ' + resultPending + ' रिजल्ट पेंडिंग / result pending' : ''}</div>
     </div>
     <div class="rate-card tone-b">
       <div class="rate-pct">${interviewPass}</div>
       <div class="rate-lbl">इंटरव्यू पास / Interview pass</div>
+      ${pctLine(interviewPass, interviewDecided, 'इंटरव्यू रिजल्ट आ चुके में से', 'with declared interview result')}
       <div class="rate-sub">${writtenPass} लिखित पास में से / out of ${writtenPass} written-pass${other ? ' · ' + other + ' अस्पष्ट स्टेटस / unclassified' : ''}</div>
     </div>
     <div class="rate-card tone-c">
       <div class="rate-pct">${finalSelect}</div>
       <div class="rate-lbl">फाइनल सेलेक्ट / Final select</div>
+      ${pctLine(finalSelect, interviewPass, 'इंटरव्यू पास में से', 'of interview-pass')}
       <div class="rate-sub">${interviewPass} इंटरव्यू पास में से / out of ${interviewPass} interview-pass</div>
     </div>`;
 }
