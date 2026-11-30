@@ -532,6 +532,15 @@
   tbody tr:nth-child(even){background:#eef1f4;}
   tbody tr:hover{background:#dfe7f0;}
   .name-cell{font-weight:600; color:var(--navy-deep);}
+  .trend-tip{
+    position:absolute; pointer-events:none; z-index:6; transform:translate(-50%, calc(-100% - 14px));
+    background:#fff; border:1px solid var(--line); border-radius:8px; box-shadow:var(--shadow-md);
+    padding:9px 12px; font-size:12px; color:var(--navy-deep); line-height:1.45; max-width:320px;
+  }
+  .trend-tip .tt-title{font-weight:700; font-size:13px; margin-bottom:4px;}
+  .trend-tip .tt-line i{display:inline-block; width:9px; height:9px; border-radius:3px; margin-right:6px;}
+  .trend-tip .tt-sub{color:var(--slate); font-size:11.5px; margin:0 0 4px 15px;}
+  .trend-tip .tt-foot{color:var(--slate); font-size:11.5px; border-top:1px solid var(--line); padding-top:4px; margin-top:2px;}
   td.srno{width:1%; white-space:nowrap; color:var(--slate); font-weight:600;}
   .sub{display:block; font-size:12px; color:var(--slate); font-weight:400; margin-top:1px;}
   .badge{
@@ -2772,8 +2781,8 @@ async function exportAuditPDF(){
 let trendSeriesState = { written: true, selected: true };
 
 const TREND_SERIES_DEFS = {
-  written: { key: 'writtenPassRateOfExam', color: '#c07d2b', labelHi: 'लिखित परीक्षा पास %', labelEn: 'Written exam pass %' },
-  selected: { key: 'selectionRateOfExam', color: '#3f7d58', labelHi: 'फाइनल सेलेक्ट %', labelEn: 'Final select %' },
+  written: { key: 'writtenPassRateOfExam', countKey: 'writtenPass', color: '#c07d2b', labelHi: 'लिखित परीक्षा पास %', labelEn: 'Written exam pass %' },
+  selected: { key: 'selectionRateOfExam', countKey: 'finalSelect', color: '#3f7d58', labelHi: 'फाइनल सेलेक्ट %', labelEn: 'Final select %' },
 };
 
 function renderSelectionTrendChart(){
@@ -2836,8 +2845,9 @@ function renderSelectionTrendChart(){
           <stop offset="100%" stop-color="${def.color}" stop-opacity="0.02"/>
         </linearGradient></defs>`;
     }
-    const dots = points.map(p => `
+    const dots = points.map((p, pi) => `
       <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4.3" fill="#ffffff" stroke="${def.color}" stroke-width="2.3"/>
+      <circle class="trend-hit" data-i="${pi}" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="14" fill="#ffffff" fill-opacity="0" style="cursor:pointer;"/>
       ${showLabels ? `<text x="${p.x.toFixed(1)}" y="${(p.y - 10).toFixed(1)}" font-size="11" font-weight="600" fill="${def.color}" text-anchor="middle">${p.value}%</text>` : ''}
     `).join('');
     seriesSvg += `${areaFill}<path d="${linePath}" fill="none" stroke="${def.color}" stroke-width="2.6"/>${dots}`;
@@ -2866,7 +2876,42 @@ function renderSelectionTrendChart(){
     return `<div><i style="background:${def.color}; display:inline-block; width:9px; height:9px; border-radius:3px; margin-right:6px;"></i>${escapeHtml(def.labelHi)} / ${escapeHtml(def.labelEn)}: ${trendHtml}</div>`;
   }).join('');
 
-  host.innerHTML += `<div class="trend-summary">${escapeHtml(rows[0].batch)} से ${escapeHtml(rows[rows.length - 1].batch)} तक बदलाव / Change from ${escapeHtml(rows[0].batch)} to ${escapeHtml(rows[rows.length - 1].batch)}:<div style="margin-top:6px; display:flex; flex-direction:column; gap:4px;">${summaries}</div></div>`;
+  host.innerHTML += `<div class="trend-tip" id="trendTip" style="display:none;"></div><div class="trend-summary">${escapeHtml(rows[0].batch)} से ${escapeHtml(rows[rows.length - 1].batch)} तक बदलाव / Change from ${escapeHtml(rows[0].batch)} to ${escapeHtml(rows[rows.length - 1].batch)}:<div style="margin-top:6px; display:flex; flex-direction:column; gap:4px;">${summaries}</div></div>`;
+
+  // ---- Hover (ya mobile par tap) par us batch ka poora data tooltip me dikhao ----
+  const tip = host.querySelector('#trendTip');
+  host.style.position = 'relative';
+  const showTip = (hitEl, evt) => {
+    const r = rows[Number(hitEl.getAttribute('data-i'))];
+    if (!r || !tip) return;
+    const lines = activeSeries.map(seriesKey => {
+      const def = TREND_SERIES_DEFS[seriesKey];
+      return `<div class="tt-line"><i style="background:${def.color};"></i>${escapeHtml(def.labelHi)} / ${escapeHtml(def.labelEn)}: <b>${r[def.key]}%</b></div>
+        <div class="tt-sub">${r[def.countKey]} / ${r.examGiven} (परीक्षा में बैठे / exam appeared)</div>`;
+    }).join('');
+    tip.innerHTML = `<div class="tt-title">${escapeHtml(r.batch)}</div>${lines}
+      <div class="tt-foot">कुल रजिस्टर्ड / Registered: ${r.total} · अनुपस्थित / Absent: ${r.absent} · रिजल्ट पेंडिंग / Result pending: ${r.resultPending}</div>`;
+    tip.style.display = 'block';
+    const hostRect = host.getBoundingClientRect();
+    const x = evt.clientX - hostRect.left;
+    const y = evt.clientY - hostRect.top;
+    const tw = tip.offsetWidth;
+    tip.style.left = Math.min(Math.max(x, tw / 2 + 4), hostRect.width - tw / 2 - 4) + 'px';
+    tip.style.top = y + 'px';
+    // Chhua hua point thoda bada dikhao
+    host.querySelectorAll('.trend-hit').forEach(el => { if (el.previousElementSibling) el.previousElementSibling.setAttribute('r', el === hitEl ? '6.3' : '4.3'); });
+  };
+  const hideTip = () => {
+    if (tip) tip.style.display = 'none';
+    host.querySelectorAll('.trend-hit').forEach(el => { if (el.previousElementSibling) el.previousElementSibling.setAttribute('r', '4.3'); });
+  };
+  host.querySelectorAll('.trend-hit').forEach(el => {
+    el.addEventListener('mouseenter', e => showTip(el, e));
+    el.addEventListener('mousemove', e => showTip(el, e));
+    el.addEventListener('mouseleave', hideTip);
+    el.addEventListener('click', e => { e.stopPropagation(); showTip(el, e); }); // mobile tap
+  });
+  host.onclick = e => { if (!(e.target.classList && e.target.classList.contains('trend-hit'))) hideTip(); };
 }
 
 function renderBatchNoteBanner(){
