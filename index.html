@@ -2308,9 +2308,9 @@ function renderFunnel(){
   const totalRegistration = scoped.length;
   const c = classifyList(scoped);
   const { examGiven, writtenFail, resultPending, writtenPass, interviewAttended, interviewResultPending, finalSelect: selectedFinal } = c;
-  // Rate sirf unpar jinka result aa chuka hai — result-pending students denominator me nahi ginte (alag note me dikhte hain).
+  // Written pass rate sirf unpar jinka written result aa chuka hai (written result-pending denominator me nahi).
+  // Interview → offer rate me interview-result-pending bhi shamil hain (admin ki pasand) — wo interview de chuke hain.
   const writtenDecided = examGiven - resultPending;
-  const interviewDecided = interviewAttended - interviewResultPending;
 
   const noteEl = document.getElementById('funnelScopeNote');
   if (noteEl) noteEl.textContent = 'दिखाया जा रहा है / Showing: ' + scopeLabel();
@@ -2337,7 +2337,7 @@ function renderFunnel(){
 
   // Success rates: written exam pass rate, interview -> offer rate
   const examPassRate = writtenDecided ? Math.round((writtenPass / writtenDecided) * 100) : 0;
-  const offerRate = interviewDecided ? Math.round((selectedFinal / interviewDecided) * 100) : 0;
+  const offerRate = interviewAttended ? Math.round((selectedFinal / interviewAttended) * 100) : 0;
 
   const rateHtml = `
     <div class="rate-cards">
@@ -2349,7 +2349,7 @@ function renderFunnel(){
       <div class="rate-card">
         <div class="rate-pct">${offerRate}%</div>
         <div class="rate-lbl">इंटरव्यू ऑफर दर / Interview → offer rate</div>
-        <div class="rate-sub">${interviewDecided ? `रिजल्ट आ चुके ${interviewDecided} में से ${selectedFinal} को ऑफर / ${selectedFinal} of ${interviewDecided} decided got offers` : 'अभी कोई इंटरव्यू रिजल्ट नहीं आया / no interview result yet'}${interviewResultPending ? ' · ' + interviewResultPending + ' इंटरव्यू रिजल्ट पेंडिंग (गिनती में शामिल नहीं) / pending (not counted)' : ''}${c.other ? ' · ' + c.other + ' स्टेटस अस्पष्ट / unclassified status' : ''}</div>
+        <div class="rate-sub">${interviewAttended} में से ${selectedFinal} को ऑफर / ${selectedFinal} of ${interviewAttended} got offers${interviewResultPending ? ' · इनमें ' + interviewResultPending + ' इंटरव्यू रिजल्ट पेंडिंग शामिल / includes ' + interviewResultPending + ' interview result pending' : ''}${c.other ? ' · ' + c.other + ' स्टेटस अस्पष्ट / unclassified status' : ''}</div>
       </div>
     </div>`;
 
