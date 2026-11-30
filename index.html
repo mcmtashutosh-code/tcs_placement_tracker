@@ -60,6 +60,8 @@
   .section-toggle-btn{font:inherit; font-size:12px; font-weight:600; letter-spacing:0; text-transform:none; color:var(--ink,#1f2d3d); background:#fff; border:1px solid #cfd8e1; border-radius:999px; padding:6px 14px; cursor:pointer;}
   .section-toggle-btn:hover{background:#f1f5f9; border-color:#9fb0c0;}
   #auditTrendBody.collapsed{display:none;}
+  .more-bar{display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin:6px 0 22px;}
+  .more-bar-hint{font-size:11.5px; color:var(--slate,#5b6b7b);}
 
   .app-footer{
     margin-top:24px;
@@ -920,6 +922,14 @@
     <div class="rate-cards cols3" id="placementSummaryHost"></div>
   </div>
 
+  <div class="more-bar">
+    <button type="button" class="section-toggle-btn" id="auditTrendToggle" aria-expanded="false" aria-controls="auditTrendBody">
+      <span class="stb-arrow">▼</span> <span class="stb-text">और विश्लेषण दिखाएँ / Show more analytics</span>
+    </button>
+    <span class="more-bar-hint">भर्ती फ़नल, चार्ट, ऑडिट रिपोर्ट और ट्रेंड / Hiring funnel, charts, audit report &amp; trend</span>
+  </div>
+  <div id="auditTrendBody" class="collapsed">
+
   <div class="funnel-card">
     <h3>भर्ती फ़नल / Hiring funnel</h3>
     <div class="funnel-note">अनुपस्थित छात्र "Exam दिया" और आगे की गणना में नहीं जुड़ते, सिर्फ़ रजिस्ट्रेशन में गिनते हैं। / Absent students count only in registrations, not in exam/interview/selection stages.</div>
@@ -939,13 +949,7 @@
     </div>
   </div>
 
-  <div class="section-eyebrow section-eyebrow-toggle">
-    <span>ऑडिट और ट्रेंड / Audit &amp; trend</span>
-    <button type="button" class="section-toggle-btn" id="auditTrendToggle" aria-expanded="true" aria-controls="auditTrendBody">
-      <span class="stb-arrow">▲</span> <span class="stb-text">छिपाएँ / Hide</span>
-    </button>
-  </div>
-  <div id="auditTrendBody">
+  <div class="section-eyebrow">ऑडिट और ट्रेंड / Audit &amp; trend</div>
   <div class="track-row" id="trackRowAudit" style="margin-bottom:16px;"></div>
 
   <div class="funnel-card">
@@ -3407,25 +3411,21 @@ if (isPublicRegisterMode){
   loadPendingSubmissions();
 }
 
-// ---- Audit & Trend: Show / Hide ----
+// ---- More analytics (funnel, charts, audit, trend): default hidden, Show / Hide ----
 (function(){
   const btn = document.getElementById('auditTrendToggle');
   const body = document.getElementById('auditTrendBody');
   if (!btn || !body) return;
-  const KEY = 'tcsAuditTrendHidden';
   const apply = (hidden) => {
     body.classList.toggle('collapsed', hidden);
     btn.setAttribute('aria-expanded', hidden ? 'false' : 'true');
     btn.querySelector('.stb-arrow').textContent = hidden ? '▼' : '▲';
-    btn.querySelector('.stb-text').textContent = hidden ? 'दिखाएँ / Show' : 'छिपाएँ / Hide';
+    btn.querySelector('.stb-text').textContent = hidden ? 'और विश्लेषण दिखाएँ / Show more analytics' : 'छिपाएँ / Hide';
   };
-  let hidden = false;
-  try { hidden = localStorage.getItem(KEY) === '1'; } catch(e){}
-  apply(hidden);
   btn.addEventListener('click', () => {
-    hidden = !hidden;
-    apply(hidden);
-    try { localStorage.setItem(KEY, hidden ? '1' : '0'); } catch(e){}
+    const hide = !body.classList.contains('collapsed');
+    apply(hide);
+    if (!hide) { try { render(); } catch(e){} }   // dikhane par chart sahi width me dubara ban jaaye
   });
 })();
 </script>
