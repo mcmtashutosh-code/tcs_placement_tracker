@@ -56,6 +56,10 @@
     display:inline-block;
   }
   .section-eyebrow:first-of-type{margin-top:0;}
+  .section-eyebrow-toggle{display:flex; align-items:center; justify-content:space-between; gap:12px;}
+  .section-toggle-btn{font:inherit; font-size:12px; font-weight:600; letter-spacing:0; text-transform:none; color:var(--ink,#1f2d3d); background:#fff; border:1px solid #cfd8e1; border-radius:999px; padding:6px 14px; cursor:pointer;}
+  .section-toggle-btn:hover{background:#f1f5f9; border-color:#9fb0c0;}
+  #auditTrendBody.collapsed{display:none;}
 
   .app-footer{
     margin-top:24px;
@@ -935,7 +939,13 @@
     </div>
   </div>
 
-  <div class="section-eyebrow">ऑडिट और ट्रेंड / Audit &amp; trend</div>
+  <div class="section-eyebrow section-eyebrow-toggle">
+    <span>ऑडिट और ट्रेंड / Audit &amp; trend</span>
+    <button type="button" class="section-toggle-btn" id="auditTrendToggle" aria-expanded="true" aria-controls="auditTrendBody">
+      <span class="stb-arrow">▲</span> <span class="stb-text">छिपाएँ / Hide</span>
+    </button>
+  </div>
+  <div id="auditTrendBody">
   <div class="track-row" id="trackRowAudit" style="margin-bottom:16px;"></div>
 
   <div class="funnel-card">
@@ -959,6 +969,7 @@
     </div>
     <div id="trendChartHost"></div>
   </div>
+  </div><!-- /auditTrendBody -->
 
   <div class="batch-manage admin-only" id="batchManagePanel">
     <h4>बैच प्रबंधन (सिर्फ़ एडमिन) / Manage batches (admin only)</h4>
@@ -3395,6 +3406,28 @@ if (isPublicRegisterMode){
   loadMeta();
   loadPendingSubmissions();
 }
+
+// ---- Audit & Trend: Show / Hide ----
+(function(){
+  const btn = document.getElementById('auditTrendToggle');
+  const body = document.getElementById('auditTrendBody');
+  if (!btn || !body) return;
+  const KEY = 'tcsAuditTrendHidden';
+  const apply = (hidden) => {
+    body.classList.toggle('collapsed', hidden);
+    btn.setAttribute('aria-expanded', hidden ? 'false' : 'true');
+    btn.querySelector('.stb-arrow').textContent = hidden ? '▼' : '▲';
+    btn.querySelector('.stb-text').textContent = hidden ? 'दिखाएँ / Show' : 'छिपाएँ / Hide';
+  };
+  let hidden = false;
+  try { hidden = localStorage.getItem(KEY) === '1'; } catch(e){}
+  apply(hidden);
+  btn.addEventListener('click', () => {
+    hidden = !hidden;
+    apply(hidden);
+    try { localStorage.setItem(KEY, hidden ? '1' : '0'); } catch(e){}
+  });
+})();
 </script>
 </body>
 </html>
