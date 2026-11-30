@@ -1105,7 +1105,7 @@
             </optgroup>
             <optgroup label="Selection &amp; Joining / चयन और जॉइनिंग">
               <option value="No Confirmation Mail">Confirmation Mail Pending (वेटिंग)</option>
-              <option value="Offer letter received">Offer Letter Received (ऑफर मिला)</option>
+              <option value="Offer letter received">Offer Received - Joining Awaited (ऑफर मिला)</option>
               <option value="Joining Letter Received">Joining Letter Received (जॉइनिंग लेटर मिला)</option>
               <option value="Documents Uploaded">Documents Uploaded (दस्तावेज़ जमा)</option>
               <option value="Batched">Batched (बैच अलॉट)</option>
@@ -1397,7 +1397,7 @@ const STATUS_DISPLAY_OVERRIDES = {
   'Interview Done - Waiting for result': 'Interview Result Awaited',
   'Interview Done - Not Selected': 'Interview Not Selected',
   'No Confirmation Mail': 'Confirmation Mail Pending',
-  'Offer letter received': 'Offer Letter Received'
+  'Offer letter received': 'Offer Received - Joining Awaited'
 };
 function statusDisplayLabel(status){
   const lbl = statusLabel(status);
@@ -1669,12 +1669,12 @@ function renderStatusFilterRow(){
   ].join('');
 
   const statusHtml = statusesToShow.map(st =>
-    `<div class="status-chip ${activeStatusFilter===st?'active':''}" data-status="${escapeHtml(st)}">${escapeHtml(statusDisplayLabel(st))} <span class="chip-count">${filterChipCount(st, counts)}</span></div>`
+    `<div class="status-chip ${activeStatusFilter===st?'active':''}" data-status="${escapeHtml(st)}" title="${escapeAttr('सिर्फ़ इसी स्थिति वाले / Only students currently at this exact status')}">${escapeHtml(statusDisplayLabel(st))} <span class="chip-count">${filterChipCount(st, counts)}</span></div>`
   ).join('');
 
   host.innerHTML = `
     <div class="chip-group"><span class="chip-group-label">चरण तक पहुँचे<small>Stage reached</small></span><div class="chip-group-items">${stageHtml}</div></div>
-    <div class="chip-group"><span class="chip-group-label">वर्तमान स्थिति<small>Current status</small></span><div class="chip-group-items">${statusHtml}</div></div>`;
+    <div class="chip-group"><span class="chip-group-label">वर्तमान स्थिति<small>Exact status only</small></span><div class="chip-group-items">${statusHtml}</div></div>`;
   host.querySelectorAll('.status-chip').forEach(el => {
     el.addEventListener('click', () => {
       activeStatusFilter = el.getAttribute('data-status');
