@@ -584,6 +584,55 @@
   .status-chip.group{border-color:var(--leaf); color:var(--leaf); font-weight:600;}
   .status-chip.group.active{background:var(--leaf); color:#fff; border-color:var(--leaf);}
   .status-chip .chip-count{background:rgba(0,0,0,0.08); padding:1px 8px; border-radius:999px; font-size:11px; font-weight:700;}
+  /* Student records filter panel — ek saaf, labeled card */
+  .filter-panel{
+    background:var(--paper-raised); border:1px solid var(--line); border-radius:var(--radius-lg);
+    box-shadow:var(--shadow-sm); padding:2px 20px 0; margin-bottom:18px;
+  }
+  .filter-row{
+    display:grid; grid-template-columns:88px 1fr; gap:14px; align-items:start;
+    padding:13px 0; border-bottom:1px solid #e8ecf0;
+  }
+  .filter-label{
+    font-size:11px; font-weight:700; letter-spacing:.06em; color:var(--navy);
+    padding-top:7px; line-height:1.25; text-transform:uppercase;
+  }
+  .filter-label small{display:block; font-weight:500; letter-spacing:0; color:var(--slate); font-size:11px; text-transform:none; margin-top:1px;}
+  .filter-panel .track-row, .filter-panel .batch-row, .filter-panel .status-chip-row{margin-bottom:0; gap:6px; align-items:center;}
+  .filter-panel .track-pill, .filter-panel .batch-pill, .filter-panel .status-chip{
+    background:#fff; color:var(--ink); border:1px solid var(--line); border-radius:8px;
+    padding:6px 12px; font-size:12.5px; box-shadow:none; transform:none; font-weight:500;
+  }
+  .filter-panel .track-pill:hover, .filter-panel .batch-pill:hover, .filter-panel .status-chip:hover{
+    border-color:var(--navy); background:#f4f7fa; box-shadow:none; transform:none;
+  }
+  .filter-panel .track-pill.active, .filter-panel .batch-pill.active, .filter-panel .status-chip.active{
+    background:var(--navy-deep); border-color:var(--navy-deep); color:#fff; box-shadow:none; font-weight:600;
+  }
+  .filter-panel .batch-pill .tally{font-size:11px; opacity:.7; font-variant-numeric:tabular-nums;}
+  .filter-panel .status-chip .chip-count{background:#eef1f4; color:var(--slate); padding:0 7px; font-size:11px; font-weight:600;}
+  .filter-panel .status-chip.active .chip-count{background:rgba(255,255,255,.2); color:#fff;}
+  .filter-panel .status-chip.group{background:#f3f8f5; border-color:#b9d3c3; color:var(--leaf); font-weight:600;}
+  .filter-panel .status-chip.group.active{background:var(--leaf); border-color:var(--leaf); color:#fff;}
+  .chip-divider{width:1px; height:22px; background:var(--line); margin:0 4px;}
+  .filter-panel .status-chip-row{display:block;}
+  .chip-group{display:grid; grid-template-columns:112px 1fr; gap:10px; align-items:start; padding:2px 0 8px;}
+  .chip-group:last-child{padding-bottom:0;}
+  .chip-group-label{font-size:11.5px; font-weight:600; color:var(--navy); padding-top:7px; line-height:1.25;}
+  .chip-group-label small{display:block; font-weight:500; color:var(--slate); font-size:11px;}
+  .chip-group-items{display:flex; flex-wrap:wrap; gap:6px; align-items:center;}
+  @media (max-width:720px){ .chip-group{grid-template-columns:1fr; gap:4px;} .chip-group-label{padding-top:0;} .chip-group-label small{display:inline; margin-left:6px;} }
+  .filter-summary{
+    display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;
+    padding:11px 0 12px; font-size:12px; color:var(--slate);
+  }
+  .filter-summary b{color:var(--navy-deep);}
+  .filter-clear{background:none; border:none; padding:0; color:var(--navy); font:inherit; font-weight:600; text-decoration:underline; cursor:pointer;}
+  @media (max-width:720px){
+    .filter-row{grid-template-columns:1fr; gap:6px; padding:11px 0;}
+    .filter-label{padding-top:0;}
+    .filter-label small{display:inline; margin-left:6px;}
+  }
   .row-actions{display:flex; gap:6px; white-space:nowrap;}
   .icon-btn{
     border:1px solid var(--line);
@@ -917,15 +966,22 @@
   </div>
 
   <div class="section-eyebrow">छात्र रिकॉर्ड / Student records</div>
-  <div class="track-row" id="trackRow"></div>
-
-  <div class="batch-row" id="batchRow"></div>
-  <div class="funnel-note" style="margin:-8px 0 10px; font-size:12px;">एक से ज़्यादा बैच चुनने के लिए एक-एक करके क्लिक करें (✓ = चुना हुआ, दोबारा क्लिक = हटाएँ)। / Click several batches to combine them (✓ = selected, click again to deselect).</div>
-
-  <div id="batchNoteBanner"></div>
-
-  <div class="funnel-note" id="statusFilterNote" style="margin-bottom:8px;">Status पर क्लिक करें — सिर्फ़ उसी status वाले students नीचे दिखेंगे, PDF भी सिर्फ़ उन्हीं का बनेगा। / Click a status — only matching students show below, and the PDF covers just them.</div>
-  <div class="status-chip-row" id="statusFilterRow"></div>
+  <div class="filter-panel">
+    <div class="filter-row">
+      <div class="filter-label">ट्रैक<small>Track</small></div>
+      <div class="track-row" id="trackRow"></div>
+    </div>
+    <div class="filter-row">
+      <div class="filter-label">बैच<small>Batch</small></div>
+      <div class="batch-row" id="batchRow"></div>
+    </div>
+    <div id="batchNoteBanner"></div>
+    <div class="filter-row">
+      <div class="filter-label">स्टेटस<small>Status</small></div>
+      <div class="status-chip-row" id="statusFilterRow"></div>
+    </div>
+    <div class="filter-summary" id="filterSummary"></div>
+  </div>
 
   <div class="toolbar">
     <div class="search-box">
@@ -1034,20 +1090,30 @@
         <div class="field">
           <label>Status / स्थिति</label>
           <select id="f_status">
-            <option value="Form Filled">Form Filled (फॉर्म भरा — जारी / Ongoing)</option>
-            <option value="Written exam done - Waiting for result">Written exam done - Waiting for result (रिजल्ट पेंडिंग)</option>
-            <option value="Written Qualify">Written Qualify (इंटरव्यू पेंडिंग / interview pending)</option>
-            <option value="Interview Done - Waiting for result">Interview Done - Waiting for result (इंटरव्यू हो गया, रिजल्ट पेंडिंग)</option>
-            <option value="Joining Letter Received">Joining Letter Received (सेलेक्ट)</option>
-            <option value="Offer letter received">Offer letter received (सेलेक्ट)</option>
-            <option value="Documents Uploaded">Documents Uploaded (सेलेक्ट)</option>
-            <option value="Batched">Batched (सेलेक्ट)</option>
-            <option value="Joined">Joined (जॉइन कर लिया — सेलेक्ट)</option>
-            <option value="No Confirmation Mail">No Confirmation Mail (वेटिंग / waiting)</option>
-            <option value="Interview Done - Not Selected">Interview Done - Not Selected (इंटरव्यू हुआ, सेलेक्ट नहीं हुआ)</option>
-            <option value="Absent in written Exam">Absent in written Exam (अनुपस्थित)</option>
-            <option value="No">Written Not Qualify (लिखित में क्वालीफाई नहीं)</option>
-            <option value="Others">Others (अन्य — खुद लिखें / type your own)</option>
+            <optgroup label="Registration / पंजीकरण">
+              <option value="Form Filled">Form Submitted (फॉर्म भरा)</option>
+            </optgroup>
+            <optgroup label="Written Exam / लिखित परीक्षा">
+              <option value="Written exam done - Waiting for result">Written Result Awaited (परीक्षा हो गई, रिजल्ट बाकी)</option>
+              <option value="Absent in written Exam">Absent in Written Exam (अनुपस्थित)</option>
+              <option value="No">Written Not Qualified (क्वालीफाई नहीं)</option>
+            </optgroup>
+            <optgroup label="Interview / इंटरव्यू">
+              <option value="Written Qualify">Interview Pending (लिखित पास, इंटरव्यू बाकी)</option>
+              <option value="Interview Done - Waiting for result">Interview Result Awaited (इंटरव्यू हो गया, रिजल्ट बाकी)</option>
+              <option value="Interview Done - Not Selected">Interview Not Selected (सेलेक्ट नहीं हुआ)</option>
+            </optgroup>
+            <optgroup label="Selection &amp; Joining / चयन और जॉइनिंग">
+              <option value="No Confirmation Mail">Confirmation Mail Pending (वेटिंग)</option>
+              <option value="Offer letter received">Offer Letter Received (ऑफर मिला)</option>
+              <option value="Joining Letter Received">Joining Letter Received (जॉइनिंग लेटर मिला)</option>
+              <option value="Documents Uploaded">Documents Uploaded (दस्तावेज़ जमा)</option>
+              <option value="Batched">Batched (बैच अलॉट)</option>
+              <option value="Joined">Joined (जॉइन कर लिया)</option>
+            </optgroup>
+            <optgroup label="Other / अन्य">
+              <option value="Others">Others (खुद लिखें / type your own)</option>
+            </optgroup>
           </select>
         </div>
         <div class="field" id="f_statusOtherWrap" style="display:none;">
@@ -1184,7 +1250,7 @@ const FAIL_STATUSES = ['No', 'Interview Done - Not Selected'];
 const PROCESS_STATUSES = ['Written Qualify'];
 const RESULT_PENDING_STATUSES = ['Written exam done - Waiting for result'];
 const INTERVIEW_RESULT_PENDING_STATUSES = ['Interview Done - Waiting for result']; // interview ho gaya, nateeja aana baaki
-const KNOWN_STATUS_VALUES = ['Form Filled','Written exam done - Waiting for result','Written Qualify','Interview Done - Waiting for result','Joining Letter Received','Offer letter received','Documents Uploaded','Batched','Joined','No Confirmation Mail','Interview Done - Not Selected','Absent in written Exam','No'];
+const KNOWN_STATUS_VALUES = ['Form Filled','Written exam done - Waiting for result','Absent in written Exam','No','Written Qualify','Interview Done - Waiting for result','Interview Done - Not Selected','No Confirmation Mail','Offer letter received','Joining Letter Received','Documents Uploaded','Batched','Joined'];
 
 let students = [];
 // Ek ya zyada batch ek saath chune ja sakte hain; khaali list = "सभी बैच / All batches".
@@ -1205,14 +1271,15 @@ function isWrittenPassStudent(s){
 // Special group-filter: "Interview pass" = No Confirmation Mail (waiting) + saare selected stages —
 // audit report ke "Interview pass" (classifyList.interviewPass) se bilkul wahi definition.
 const INTERVIEW_PASS_KEY = '__interview_pass__';
+// "Offer Received" = ab tak offer paane wale sab (offer, joining letter, documents, batched, joined) — selected stages.
+const OFFER_STAGE_KEY = '__offer_received__';
+function isOfferStageStudent(s){ return SELECTED_STATUSES.includes(s.status); }
 function isInterviewPassStudent(s){
   return WAITING_STATUSES.includes(s.status) || SELECTED_STATUSES.includes(s.status);
 }
 // Cumulative status: jisko Joining Letter mila, usko Offer Letter bhi mil chuka hota hai —
 // isliye "Offer letter received" chip dono dikhata hai.
-const STATUS_FILTER_INCLUDES = {
-  'Offer letter received': ['Offer letter received', 'Joining Letter Received']
-};
+const STATUS_FILTER_INCLUDES = {}; // ab cumulative filters upar ke stage chips (Written Qualified / Interview Qualified / Offer Received) hain
 function statusesForFilter(key){
   return STATUS_FILTER_INCLUDES[key] || [key];
 }
@@ -1220,15 +1287,17 @@ function matchesStatusFilter(s){
   if (activeStatusFilter === 'all') return true;
   if (activeStatusFilter === WRITTEN_PASS_KEY) return isWrittenPassStudent(s);
   if (activeStatusFilter === INTERVIEW_PASS_KEY) return isInterviewPassStudent(s);
+  if (activeStatusFilter === OFFER_STAGE_KEY) return isOfferStageStudent(s);
   return statusesForFilter(activeStatusFilter).includes(statusLabel(s.status));
 }
 function filterHasMixedStatuses(key){
-  return key === WRITTEN_PASS_KEY || key === INTERVIEW_PASS_KEY || statusesForFilter(key).length > 1;
+  return key === WRITTEN_PASS_KEY || key === INTERVIEW_PASS_KEY || key === OFFER_STAGE_KEY || statusesForFilter(key).length > 1;
 }
 function statusFilterDisplay(key){
   // Ye label PDF me jaata hai — PDF ka font Hindi nahi dikha sakta, isliye yahan sirf English.
-  if (key === WRITTEN_PASS_KEY) return 'Written Pass';
-  if (key === INTERVIEW_PASS_KEY) return 'Interview Pass';
+  if (key === WRITTEN_PASS_KEY) return 'Written Qualified';
+  if (key === INTERVIEW_PASS_KEY) return 'Interview Qualified';
+  if (key === OFFER_STAGE_KEY) return 'Offer Received';
   return statusesForFilter(key).length > 1 ? statusDisplayLabel(key) + ' (incl. Joining Letter)' : statusDisplayLabel(key);
 }
 function filterChipCount(key, counts){
@@ -1319,7 +1388,17 @@ function statusLabel(status){
 
 // Stored value hamesha 'No' hi rahega (Firestore, filtering, audit sab isi se match karte hain) —
 // sirf dikhane ke liye ise zyada professional wording me badal dete hain.
-const STATUS_DISPLAY_OVERRIDES = { 'No': 'Written Not Qualify' };
+const STATUS_DISPLAY_OVERRIDES = {
+  'Form Filled': 'Form Submitted',
+  'Written exam done - Waiting for result': 'Written Result Awaited',
+  'Absent in written Exam': 'Absent in Written Exam',
+  'No': 'Written Not Qualified',
+  'Written Qualify': 'Interview Pending',               // written clear, interview baaki
+  'Interview Done - Waiting for result': 'Interview Result Awaited',
+  'Interview Done - Not Selected': 'Interview Not Selected',
+  'No Confirmation Mail': 'Confirmation Mail Pending',
+  'Offer letter received': 'Offer Letter Received'
+};
 function statusDisplayLabel(status){
   const lbl = statusLabel(status);
   return STATUS_DISPLAY_OVERRIDES[lbl] || lbl;
@@ -1566,27 +1645,36 @@ function renderStatusFilterRow(){
   // taaki table khaali na reh jaaye.
   const writtenPassCount = scoped.filter(isWrittenPassStudent).length;
   const interviewPassCount = scoped.filter(isInterviewPassStudent).length;
-  if (activeStatusFilter === WRITTEN_PASS_KEY){
-    if (writtenPassCount === 0) activeStatusFilter = 'all';
-  } else if (activeStatusFilter === INTERVIEW_PASS_KEY){
-    if (interviewPassCount === 0) activeStatusFilter = 'all';
+  const offerCount = scoped.filter(isOfferStageStudent).length;
+  const stageCounts = { [WRITTEN_PASS_KEY]: writtenPassCount, [INTERVIEW_PASS_KEY]: interviewPassCount, [OFFER_STAGE_KEY]: offerCount };
+  if (stageCounts[activeStatusFilter] !== undefined){
+    if (stageCounts[activeStatusFilter] === 0) activeStatusFilter = 'all';
   } else if (activeStatusFilter !== 'all' && filterChipCount(activeStatusFilter, counts) === 0){
     activeStatusFilter = 'all';
   }
 
-  // Jaani-pehchani statuses pehle, unke apne fixed order me; phir koi bhi custom/"Others" status jo mila ho.
+  // Jaani-pehchani statuses pipeline order me; phir koi bhi custom/"Others" status jo mila ho.
   const orderedKnown = KNOWN_STATUS_VALUES.filter(st => counts[st] > 0);
   const extra = Object.keys(counts).filter(st => !KNOWN_STATUS_VALUES.includes(st)).sort((a,b) => counts[b]-counts[a]);
   const statusesToShow = [...orderedKnown, ...extra];
 
-  const chips = [
-    `<div class="status-chip ${activeStatusFilter==='all'?'active':''}" data-status="all">सभी स्टेटस / All statuses <span class="chip-count">${scoped.length}</span></div>`,
-    `<div class="status-chip group ${activeStatusFilter===WRITTEN_PASS_KEY?'active':''}" data-status="${WRITTEN_PASS_KEY}" title="जिन्होंने लिखित परीक्षा पास की — आगे के हर status वाले / All who cleared the written exam, across later stages">✔ लिखित पास / Written pass <span class="chip-count">${writtenPassCount}</span></div>`,
-    `<div class="status-chip group ${activeStatusFilter===INTERVIEW_PASS_KEY?'active':''}" data-status="${INTERVIEW_PASS_KEY}" title="जिन्होंने इंटरव्यू पास किया — वेटिंग से लेकर Joined तक / All who cleared the interview, from waiting to joined">✔ इंटरव्यू पास / Interview pass <span class="chip-count">${interviewPassCount}</span></div>`,
-    ...statusesToShow.map(st => `<div class="status-chip ${activeStatusFilter===st?'active':''}" data-status="${escapeHtml(st)}">${escapeHtml(statusDisplayLabel(st))}${statusesForFilter(st).length > 1 ? ' <small>(+ Joining)</small>' : ''} <span class="chip-count">${filterChipCount(st, counts)}</span></div>`)
-  ];
+  const stageChip = (key, label, tip, count) =>
+    `<div class="status-chip group ${activeStatusFilter===key?'active':''}" data-status="${key}" title="${escapeAttr(tip)}">${label} <span class="chip-count">${count}</span></div>`;
 
-  host.innerHTML = chips.join('');
+  const stageHtml = [
+    `<div class="status-chip ${activeStatusFilter==='all'?'active':''}" data-status="all">सभी छात्र / All students <span class="chip-count">${scoped.length}</span></div>`,
+    stageChip(WRITTEN_PASS_KEY, 'लिखित क्वालीफाई / Written Qualified', 'लिखित परीक्षा पास करने वाले सभी — जो आगे इंटरव्यू, ऑफर या जॉइनिंग तक पहुँचे वे भी / Everyone who cleared the written exam, including those who moved on to interview, offer or joining', writtenPassCount),
+    stageChip(INTERVIEW_PASS_KEY, 'इंटरव्यू क्वालीफाई / Interview Qualified', 'इंटरव्यू पास करने वाले सभी — ऑफर, जॉइनिंग और जॉइन कर चुके भी / Everyone who cleared the interview, including offer, joining and joined', interviewPassCount),
+    stageChip(OFFER_STAGE_KEY, 'ऑफर मिला / Offer Received', 'ऑफर पा चुके सभी — Joining Letter, Documents, Batched और Joined भी / Everyone who has received an offer, including joining letter, documents, batched and joined', offerCount)
+  ].join('');
+
+  const statusHtml = statusesToShow.map(st =>
+    `<div class="status-chip ${activeStatusFilter===st?'active':''}" data-status="${escapeHtml(st)}">${escapeHtml(statusDisplayLabel(st))} <span class="chip-count">${filterChipCount(st, counts)}</span></div>`
+  ).join('');
+
+  host.innerHTML = `
+    <div class="chip-group"><span class="chip-group-label">चरण तक पहुँचे<small>Stage reached</small></span><div class="chip-group-items">${stageHtml}</div></div>
+    <div class="chip-group"><span class="chip-group-label">वर्तमान स्थिति<small>Current status</small></span><div class="chip-group-items">${statusHtml}</div></div>`;
   host.querySelectorAll('.status-chip').forEach(el => {
     el.addEventListener('click', () => {
       activeStatusFilter = el.getAttribute('data-status');
@@ -1646,7 +1734,7 @@ function renderBatchRow(){
     const selCount = students.filter(s => (s.batch || 'अज्ञात / Unknown') === b && statusCategory(s.status) === 'selected').length;
     const st = getBatchStatus(b);
     const tag = st !== 'active' ? `<span class="status-tag ${st}">${statusTagLabel(st)}</span>` : '';
-    html += `<div class="batch-pill ${activeBatches.includes(b)?'active':''}" data-batch="${escapeAttr(b)}">${activeBatches.includes(b)?'✓ ':''}${escapeHtml(b)} <span class="tally">${selCount}/${count} सेलेक्ट / selected</span>${tag}</div>`;
+    html += `<div class="batch-pill ${activeBatches.includes(b)?'active':''}" data-batch="${escapeAttr(b)}">${activeBatches.includes(b)?'✓ ':''}${escapeHtml(b)} <span class="tally" title="सेलेक्ट / कुल छात्र — selected / total students">${selCount}/${count}</span>${tag}</div>`;
   });
   html += `<div class="batch-pill admin-only" id="addBatchPill" style="border-style:dashed; color:var(--navy-deep); font-weight:500;">+ नया बैच / Add batch</div>`;
   host.innerHTML = html;
@@ -2959,7 +3047,38 @@ function render(){
   renderBatchManagePanel();
   renderPendingSubmissionsPanel();
   renderStatusFilterRow();
+  renderFilterSummary();
   renderTable();
+}
+
+// Filter panel ke neeche ek line: kitne students dikh rahe hain, kaun-kaun se filter laga hai, aur ek click me sab hatane ka button.
+function renderFilterSummary(){
+  const host = document.getElementById('filterSummary');
+  if (!host) return;
+  const shown = filteredStudents().length;
+  const parts = [];
+  if (activeBatches.length) parts.push(`बैच / Batch: <b>${activeBatches.map(escapeHtml).join(' + ')}</b>`);
+  if (activeTrack !== 'all') parts.push(`ट्रैक / Track: <b>${escapeHtml(activeTrack)}</b>`);
+  if (activeStatusFilter !== 'all') parts.push(`स्टेटस / Status: <b>${escapeHtml(statusFilterDisplay(activeStatusFilter))}</b>`);
+  if (searchTerm.trim()) parts.push(`खोज / Search: <b>“${escapeHtml(searchTerm.trim())}”</b>`);
+  const left = `<span>दिखाए जा रहे / Showing <b>${shown}</b> of ${students.length} · ${parts.length ? parts.join(' · ') : 'कोई फ़िल्टर नहीं / no filters applied'}</span>`;
+  const right = parts.length
+    ? `<button class="filter-clear" id="filterClearBtn">फ़िल्टर हटाएँ / Clear filters</button>`
+    : `<span>बैच एक से ज़्यादा चुने जा सकते हैं; PDF/CSV वही सूची बनाते हैं जो दिख रही है। / Batches can be combined; PDF/CSV export exactly what is shown.</span>`;
+  host.innerHTML = left + right;
+  const clearBtn = document.getElementById('filterClearBtn');
+  if (clearBtn){
+    clearBtn.addEventListener('click', () => {
+      activeBatches = [];
+      activeTrack = 'all';
+      activeStatusFilter = 'all';
+      searchTerm = '';
+      const si = document.getElementById('searchInput');
+      if (si) si.value = '';
+      auditScopeVisible = { all: true, IT: false, Management: false };
+      render();
+    });
+  }
 }
 
 function syncStatusOtherVisibility(){
@@ -3106,7 +3225,7 @@ document.getElementById('formOverlay').addEventListener('click', (e) => { if (e.
 document.getElementById('confirmCancel').addEventListener('click', closeConfirm);
 document.getElementById('confirmDelete').addEventListener('click', doDelete);
 document.getElementById('confirmOverlay').addEventListener('click', (e) => { if (e.target.id === 'confirmOverlay') closeConfirm(); });
-document.getElementById('searchInput').addEventListener('input', (e) => { searchTerm = e.target.value; renderTable(); });
+document.getElementById('searchInput').addEventListener('input', (e) => { searchTerm = e.target.value; renderFilterSummary(); renderTable(); });
 document.getElementById('f_status').addEventListener('change', syncStatusOtherVisibility);
 document.getElementById('trendToggleRow').addEventListener('click', (e) => {
   const btn = e.target.closest('.trend-toggle-btn');
